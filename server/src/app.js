@@ -20,9 +20,18 @@ const app = express();
 app.set('trust proxy', 1);
 app.disable('x-powered-by');
 
+
 const allowedOrigins = new Set(
-  [env.clientUrl, 'http://localhost:5173', 'http://127.0.0.1:5173', 'http://localhost:4173', 'http://localhost:3000'].filter(Boolean)
+  [
+    env.clientUrl,
+    'https://propertyhub-ipx7.onrender.com',
+    'http://localhost:5173',
+    'http://127.0.0.1:5173',
+    'http://localhost:4173',
+    'http://localhost:3000'
+  ].filter(Boolean)
 );
+
 
 app.use(
   helmet({
