@@ -92,6 +92,32 @@ async function main() {
     await req('DELETE', `/users/${registered.json.data.user._id}`, { token: admin.accessToken });
   });
 
+  await check('payment history is private per user; admin sees all', async () => {
+    const renterHistory = await req('GET', '/payments?limit=100', { token: renter.accessToken });
+    assert(renterHistory.res.ok, `renter payments failed (${renterHistory.res.status})`);
+    assert(renterHistory.json.data.length > 0, 'renter has no payments to verify');
+    const target = renterHistory.json.data[0];
+
+    const detail = await req('GET', `/payments/${target._id}`, { token: customer.accessToken });
+    assert(detail.res.status === 403, `other customer opened a payment (${detail.res.status})`);
+
+    const customerHistory = await req('GET', '/payments?limit=100', { token: customer.accessToken });
+    assert(customerHistory.res.ok && !customerHistory.json.data.some((p) => p._id === target._id), 'other customer saw renter history');
+
+    const adminHistory = await req('GET', '/payments?limit=100', { token: admin.accessToken });
+    assert(adminHistory.res.ok && adminHistory.json.data.some((p) => p._id === target._id), 'admin cannot see all payments');
+    const privateStaffPayment = adminHistory.json.data.find(
+      (p) => p.recipientRole === 'staff' && p.payer?.email === 'customer@propertyhub.dev'
+    );
+    assert(privateStaffPayment, 'no customer-to-staff payment available for isolation check');
+
+    const ownerHistory = await req('GET', '/payments?limit=100', { token: owner.accessToken });
+    assert(ownerHistory.res.ok && !ownerHistory.json.data.some((p) => p._id === privateStaffPayment._id), 'owner saw unrelated customer payment');
+
+    const staffHistory = await req('GET', '/payments?limit=100', { token: staff.accessToken });
+    assert(staffHistory.res.ok && staffHistory.json.data.some((p) => p._id === privateStaffPayment._id), 'staff cannot see their own payment');
+  });
+
   await check('real Razorpay config + unconfigured order error', async () => {
     const config = await req('GET', '/payments/config');
     assert(config.res.ok && config.json.data, 'payment config failed');

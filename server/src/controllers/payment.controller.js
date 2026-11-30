@@ -521,29 +521,44 @@ const manual = asyncHandler(async (req, res) => {
   res.status(201).json({ success: true, message: 'Offline payment recorded', data: payment });
 });
 
+const idOf = (value) => (value == null ? '' : String(value?._id || value));
+
+function scopedPaymentFilter(user) {
+  if (user.role === 'superadmin') return {};
+  const id = String(user._id);
+  if (user.role === 'customer') {
+    return { $or: [{ user: id }, { payer: id }] };
+  }
+  if (user.role === 'staff') {
+    return { $or: [{ payer: id }, { recipient: id }, { 'metadata.recipient': id }, { 'metadata.recipient': String(id) }] };
+  }
+  // Owners and agents only see payments where they are a party. Owning the
+  // property is not enough — another user's rent history stays private.
+  return {
+    $or: [
+      { user: id },
+      { payer: id },
+      { recipient: id },
+      { 'metadata.recipient': id },
+      { 'metadata.recipient': String(id) },
+    ],
+  };
+}
+
+function canAccessPayment(payment, user) {
+  if (user.role === 'superadmin') return true;
+  const id = String(user._id);
+  const partyIds = [payment.user, payment.payer, payment.recipient, payment.metadata?.recipient].map(idOf);
+  if (user.role === 'customer') {
+    return [payment.user, payment.payer].map(idOf).includes(id);
+  }
+  return partyIds.includes(id);
+}
+
 /** GET /api/payments */
 const list = asyncHandler(async (req, res) => {
   const { page, limit, skip } = getPagination(req.query, { limit: 20 });
-  const filter = {};
-  if (req.user.role === 'superadmin') {
-    /* all payments */
-  } else if (req.user.role === 'owner') {
-    filter.$or = [
-      { user: req.user._id },
-      { recipient: req.user._id },
-      { 'metadata.recipient': req.user._id },
-    ];
-    const properties = await Property.find({ owner: req.user._id }).select('_id');
-    filter.$or.push({ property: { $in: properties.map((p) => p._id) } });
-  } else if (req.user.role === 'agent') {
-    // Agents never receive rent or sale proceeds. Only payments where they are
-    // explicitly named as payer/recipient are visible; brokerage lives in Payout.
-    filter.$or = [{ user: req.user._id }, { recipient: req.user._id }, { 'metadata.recipient': req.user._id }];
-  } else if (req.user.role === 'staff') {
-    filter.$or = [{ recipient: req.user._id }, { 'metadata.recipient': req.user._id }];
-  } else {
-    filter.user = req.user._id;
-  }
+  const filter = scopedPaymentFilter(req.user);
   if (req.query.status) filter.status = req.query.status;
   if (req.query.type) filter.type = req.query.type;
   if (req.query.q) filter.receiptNumber = new RegExp(escapeRegex(req.query.q), 'i');
@@ -563,24 +578,16 @@ const list = asyncHandler(async (req, res) => {
   res.json({ success: true, data, meta: paginationMeta(total, page, limit) });
 });
 
-async function loadPaymentForOwner(req) {
+async function loadScopedPayment(req) {
   const payment = await Payment.findById(req.params.id)
     .populate('rental property user payer recipient');
   if (!payment) throw ApiError.notFound('Payment not found');
-  const role = req.user.role;
-  const id = String(req.user._id);
-  const isPayer = [payment.user, payment.payer].some((u) => u && String(u._id || u) === id);
-  const isRecipient = payment.recipient && String(payment.recipient._id || payment.recipient) === id;
-  const isOwner = payment.rental && payment.rental.owner && String(payment.rental.owner) === id;
-  const propertyOwner = payment.property && payment.property.owner && String(payment.property.owner) === id;
-  if (!isPayer && !isRecipient && !isOwner && !propertyOwner && role !== 'superadmin') {
-    throw ApiError.forbidden('No access to this payment');
-  }
+  if (!canAccessPayment(payment, req.user)) throw ApiError.forbidden('No access to this payment');
   return payment;
 }
 
 const getOne = asyncHandler(async (req, res) => {
-  const payment = await loadPaymentForOwner(req);
+  const payment = await loadScopedPayment(req);
   res.json({ success: true, data: payment });
 });
 
@@ -606,7 +613,7 @@ const refund = asyncHandler(async (req, res) => {
 });
 
 const receipt = asyncHandler(async (req, res) => {
-  const payment = await loadPaymentForOwner(req);
+  const payment = await loadScopedPayment(req);
   if (!['paid', 'refunded', 'partially_refunded'].includes(payment.status)) throw ApiError.badRequest('A receipt is only available for completed payments');
   const property = payment.property?.title ? payment.property : payment.rental?.property ? await Property.findById(payment.rental.property) : null;
   const pdf = await generateReceiptPDF({ payment, user: payment.user, property, rental: payment.rental });
@@ -616,7 +623,7 @@ const receipt = asyncHandler(async (req, res) => {
 });
 
 const invoice = asyncHandler(async (req, res) => {
-  const payment = await loadPaymentForOwner(req);
+  const payment = await loadScopedPayment(req);
   const property = payment.property?.title ? payment.property : payment.rental?.property ? await Property.findById(payment.rental.property) : null;
   const pdf = await generateInvoicePDF({ payment, user: payment.user, property, rental: payment.rental });
   res.setHeader('Content-Type', 'application/pdf');

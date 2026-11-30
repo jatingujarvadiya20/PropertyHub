@@ -360,11 +360,11 @@ Payments use **real Razorpay only**. There is no sandbox simulator, no simulated
 | `POST` | `/api/payments/payment-link` | superadmin | Sends a real Razorpay payment link to an active, unblocked PropertyHub member found by mobile number. The selected user must match the entered number and be allowed to pay the chosen type. Returns `{ payment, link, recipient }`; returns `503` when the gateway is unconfigured. |
 | `POST` | `/api/payments/verify` | payer, superadmin | `{ paymentId, razorpay_order_id, razorpay_payment_id, razorpay_signature }`. Verifies the real Razorpay HMAC; simulated signatures no longer work. |
 | `POST` | `/api/payments/manual` | owner, superadmin | Records an offline payment: `{ rentalId, scheduleItemId?, type, amount, method, notes?, paidAt? }`. Gateway is `manual`, fee is `0`. |
-| `GET` | `/api/payments` | `protect` | Query `status`, `type`, `q` (receipt number), `from`, `to`, `page`, `limit`; role-scoped. |
-| `GET` | `/api/payments/:id` | payer, rental owner, superadmin | Payment detail. |
+| `GET` | `/api/payments` | `protect` | Query `status`, `type`, `q` (receipt number), `from`, `to`, `page`, `limit`. Superadmin sees every payment. Customers see only payments where they are `user`/`payer`; staff see only payments where they are `payer`/recipient; owners and agents see only payments where they are a party. Owning a property does not expose another user's payment history. |
+| `GET` | `/api/payments/:id` | payment parties, superadmin | Payment detail. Property/rental ownership alone no longer grants access. |
 | `POST` | `/api/payments/:id/refund` | owner, staff, superadmin | `{ amount?, reason? }`; gateway refunds use Razorpay, offline payments are recorded without moving gateway money. |
-| `GET` | `/api/payments/:id/receipt` | payer, owner, superadmin | Streams `application/pdf` as `<receiptNumber>.pdf`; only paid/refunded/partially refunded payments. |
-| `GET` | `/api/payments/:id/invoice` | payer, owner, superadmin | Streams a tax-style invoice PDF as `INV-<receiptNumber>.pdf`; shows zero fee/commission. |
+| `GET` | `/api/payments/:id/receipt` | payment parties, superadmin | Streams `application/pdf` as `<receiptNumber>.pdf`; only paid/refunded/partially refunded payments. |
+| `GET` | `/api/payments/:id/invoice` | payment parties, superadmin | Streams a tax-style invoice PDF as `INV-<receiptNumber>.pdf`; shows zero fee/commission. |
 | `POST` | `/api/payments/:id/dispute` | payer, recipient, superadmin | `{ reason }`; opens a dispute without moving money. |
 | `GET` | `/api/payments/disputes` | `protect` | Open/under-review disputes; non-admins see only their own. |
 | `POST` | `/api/payments/:id/dispute/resolve` | superadmin | `{ status: 'resolved', resolution }`. |

@@ -717,7 +717,9 @@ export default function PaymentsPage() {
     <div>
       <PageHeader
         title="Payments & receipts"
-        description="Real Razorpay checkout, automated rent billing, role-scoped ledgers, payouts, invoices and refunds. PropertyHub deducts nothing."
+        description={isAdmin
+          ? 'All payment history across PropertyHub. Real Razorpay checkout, automated rent billing, payouts, invoices and refunds — nothing is hidden from Super Admin.'
+          : 'Only payments where you are the payer or recipient. Other users’ payment history is private. PropertyHub deducts nothing.'}
         actions={
           <>
             <Button variant="outline" size="sm" icon={RefreshCw} onClick={() => Promise.all([load(), loadAux()])} loading={loading}>Refresh</Button>
@@ -791,7 +793,7 @@ export default function PaymentsPage() {
           rows={rows}
           columns={columns}
           loading={loading}
-          empty={<EmptyState icon={Receipt} title="No transactions found" description="Payments, payouts, refunds and offline collections will appear here." action={<Button size="sm" variant="outline" onClick={clearFilters}>Clear filters</Button>} />}
+          empty={<EmptyState icon={Receipt} title="No transactions found" description={isAdmin ? 'All PropertyHub payments will appear here.' : 'Payments you made or received will appear here.'} action={<Button size="sm" variant="outline" onClick={clearFilters}>Clear filters</Button>} />}
         />
         {rows.length > 0 && <Pagination page={meta.page} pages={meta.pages} total={meta.total} onChange={setPage} />}
       </Card>

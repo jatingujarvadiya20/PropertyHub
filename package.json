@@ -9,7 +9,7 @@
     "seed": "npm --prefix server run seed:fresh",
     "seed:girls-pg": "npm --prefix server run seed:girls-pg",
     "start": "npm --prefix server start",
-    "build": "npm --prefix client run build"
+    "build": "npm --prefix client install --include=dev && npm --prefix client run build"
   },
   "devDependencies": {
     "concurrently": "^9.1.2"
