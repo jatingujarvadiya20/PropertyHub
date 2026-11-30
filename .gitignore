@@ -1,0 +1,14 @@
+node_modules/
+client/dist/
+server/uploads/
+
+.env
+.env.*
+!.env.example
+
+*.log
+.DS_Store
+Thumbs.db
+
+# Stray local folder from an earlier init; not part of the app.
+PropertyHub/
