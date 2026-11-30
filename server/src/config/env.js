@@ -18,6 +18,7 @@ const env = {
   port: int(process.env.PORT, 5000),
   clientUrl: process.env.CLIENT_URL || 'http://localhost:5173',
   serverUrl: process.env.SERVER_URL || 'http://localhost:5000',
+  renderExternalUrl: process.env.RENDER_EXTERNAL_URL || '',
   mongoUri: process.env.MONGODB_URI || 'mongodb://127.0.0.1:27017/propertyhub',
 
   jwt: {

@@ -19,7 +19,7 @@ async function start() {
     await runMigrations();
     await siteSettings.syncExpired();
     const server = http.createServer(app);
-    initSocket(server, [env.clientUrl, 'http://localhost:5173', 'http://127.0.0.1:5173']);
+    initSocket(server, [env.clientUrl, env.renderExternalUrl, 'http://localhost:5173', 'http://127.0.0.1:5173']);
 
     server.listen(env.port, () => {
       logger.info(`PropertyHub API listening on ${env.serverUrl} (${env.nodeEnv})`);
