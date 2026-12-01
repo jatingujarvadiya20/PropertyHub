@@ -16,6 +16,7 @@ const SEARCH_URL = 'https://places.googleapis.com/v1/places:searchText';
 const SERVER_ENV_PATH = path.resolve(__dirname, '../../.env');
 const SERVER_KEY_NAME = 'GOOGLE_MAPS_API_KEY';
 const TOGGLE_KEY = 'googleImporter.enabled';
+let configuredMapsApiKey = env.mapsApiKey;
 const FIELD_MASK = [
   'places.id',
   'places.name',
@@ -93,11 +94,14 @@ function refreshRuntimeKey(key) {
 
 function persistKeyEnabled(enabled, key = '') {
   const next = Boolean(enabled);
-  const serverKey = next ? String(key || extractEnvKey(SERVER_ENV_PATH, SERVER_KEY_NAME) || '').trim() : '';
+  const serverKey = String(
+    key || extractEnvKey(SERVER_ENV_PATH, SERVER_KEY_NAME) || configuredMapsApiKey || ''
+  ).trim();
   if (next && !serverKey) {
     throw new Error('Google Maps key not found. Add GOOGLE_MAPS_API_KEY to server/.env, then switch On.');
   }
   applyEnvKey(SERVER_ENV_PATH, SERVER_KEY_NAME, next, serverKey);
+  if (serverKey) configuredMapsApiKey = serverKey;
   refreshRuntimeKey(next ? serverKey : '');
   return next ? serverKey : '';
 }
