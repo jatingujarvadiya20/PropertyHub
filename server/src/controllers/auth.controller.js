@@ -43,35 +43,54 @@ const register = asyncHandler(async (req, res) => {
   const rawToken = user.createEmailToken();
   await user.save();
 
-  const verifyUrl = await sendVerificationEmail(user, rawToken);
-  await audit(req, { action: 'auth.register', entity: 'User', entityId: user._id, description: `${role} registered` });
-
-  if (User.APPROVAL_ROLES.includes(role)) {
-    const admins = await User.find({ role: 'superadmin', isActive: true }).select('_id');
-    await Promise.all(
-      admins.map((a) =>
-        notifyUser(a._id, {
-          type: 'approval',
-          title: 'New professional account',
-          message: `${name} registered as ${role} and needs verification.`,
-          link: '/dashboard/users?approval=pending',
-        })
-      )
-    );
-  }
-
+  const verifyUrl = `${env.clientUrl}/verify-email?token=${rawToken}`;
   const accessToken = issueSession(res, user);
   res.status(201).json({
     success: true,
     message:
-      role === 'owner' || role === 'agent'
+      (User.APPROVAL_ROLES.includes(role)
         ? 'Account created. Your professional account is pending admin approval.'
-        : 'Account created. Please verify your email.',
+        : 'Account created. Please verify your email.'),
     data: {
       ...authPayload(user, accessToken),
       verificationRequired: true,
       ...(env.isProd ? {} : { devVerificationUrl: verifyUrl }),
     },
+  });
+
+  setImmediate(() => {
+    const tasks = [
+      sendVerificationEmail(user, rawToken).then((result) => {
+        const delivery = result?.delivery;
+        if (delivery && !delivery.delivered) {
+          logger.warn(`[register] Verification email not delivered to ${user.email}: ${delivery.error || delivery.reason}`);
+        }
+      }),
+      audit(req, { action: 'auth.register', entity: 'User', entityId: user._id, description: `${role} registered` }),
+    ];
+
+    if (User.APPROVAL_ROLES.includes(role)) {
+      tasks.push(
+        User.find({ role: 'superadmin', isActive: true })
+          .select('_id')
+          .then((admins) =>
+            Promise.all(
+              admins.map((a) =>
+                notifyUser(a._id, {
+                  type: 'approval',
+                  title: 'New professional account',
+                  message: `${name} registered as ${role} and needs verification.`,
+                  link: '/dashboard/users?approval=pending',
+                })
+              )
+            )
+          )
+      );
+    }
+
+    Promise.all(tasks).catch((err) => {
+      logger.error(`[register] Post-registration processing failed for ${user._id}: ${err.message}`);
+    });
   });
 });
 
