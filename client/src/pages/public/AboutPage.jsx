@@ -133,7 +133,7 @@ export default function AboutPage() {
           <div className="dot-grid absolute inset-0 opacity-10" />
           <div className="relative mx-auto max-w-2xl">
             <MapPin className="mx-auto h-8 w-8 text-white/80" />
-            <h2 className="mt-3 font-display text-3xl font-extrabold text-white">Built in Mumbai. Designed for every Indian city.</h2>
+            <h2 className="mt-3 font-display text-3xl font-extrabold text-white">Built in Ahmedabad(Gujarat). Designed for every Indian city.</h2>
             <p className="mt-3 text-sm leading-relaxed text-brand-50/90">
               We are remote-friendly, customer-obsessed and always happy to hear how we can make your property workflow simpler.
             </p>
