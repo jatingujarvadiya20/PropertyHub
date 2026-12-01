@@ -120,7 +120,13 @@ export default function FloatingAssistant() {
             <span className="grid h-9 w-9 place-items-center rounded-xl bg-white/10 text-brand-300"><Bot className="h-5 w-5" /></span>
             <div className="min-w-0 flex-1">
               <p className="flex items-center gap-1.5 text-sm font-bold">ProHub AI Assistant <Sparkles className="h-3.5 w-3.5 text-brand-300" /></p>
-              <p className="truncate text-[10px] text-navy-300">{meta?.aiEnabled ? 'Gemini connected · answers grounded in listings' : 'Local intelligence mode · no key needed'}</p>
+              <p className="truncate text-[10px] text-navy-300">
+                {meta?.aiEnabled
+                  ? `${meta.provider === 'gemini' ? 'Gemini' : meta.provider === 'openai' ? 'OpenAI' : 'AI'} connected · answers grounded in listings`
+                  : meta?.aiEnabled === false
+                    ? 'Using local PropertyHub fallback'
+                    : 'Answers grounded in PropertyHub listings'}
+              </p>
             </div>
             <button type="button" onClick={startNewChat} className="grid h-8 w-8 place-items-center rounded-lg text-navy-300 hover:bg-white/10 hover:text-white" aria-label="Clear chat history" title="Clear chat history">
               <Trash2 className="h-4 w-4" />

@@ -115,7 +115,7 @@ const chat = asyncHandler(async (req, res) => {
   const result = await ai.chat({ message, history: req.body.history || [], context });
   res.json({
     success: true,
-    data: { ...result, properties, filters, searchIntent, aiEnabled: ai.isConfigured },
+    data: { ...result, properties, filters, searchIntent, aiEnabled: result.provider !== 'local-fallback' },
   });
 });
 
