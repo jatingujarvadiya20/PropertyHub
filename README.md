@@ -4,6 +4,8 @@ A full-stack MERN application for renting and buying property across India, with
 
 > **Demo project.** All demo credentials below are development-only. Do not reuse them in production. Optional integrations label their fallbacks clearly, but **payments are not simulated**: Razorpay test keys and a webhook secret are required for live checkout, and the API returns HTTP `503` with a clear configuration error when they are missing.
 
+Live Demo Of This Project Is Mention Below
+
 ---
 
 ## Contents
