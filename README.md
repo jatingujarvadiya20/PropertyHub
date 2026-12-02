@@ -25,6 +25,7 @@ A full-stack MERN application for renting and buying property across India, with
 - [Deployment](#deployment)
 - [API documentation](#api-documentation)
 - [Troubleshooting](#troubleshooting)
+-  [LiveDemo](https://propertyhub-ipx7.onrender.com/)
 
 ---
 
