@@ -80,8 +80,6 @@ npm start             # serves the built client + API from Express on :5000
 
 ## Demo accounts
 
-Password for every account below: **`PropertyHub@123`**
-
 There are exactly five roles: **superadmin, owner, agent, customer, staff**. There is no Tenant role; customers named on a lease are the renters. Internal `tenant` fields on rentals, agreements, maintenance requests and payments simply mean the renter/customer.
 
 | Role | Email | What to try |
